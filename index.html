@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>StashTok</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #app {
+            height: 100vh;
+            width: 100vw;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scrollbar-width: none;
+        }
+
+        #app::-webkit-scrollbar {
+            display: none;
+        }
+
+        .video-container {
+            position: relative;
+            height: 100vh;
+            width: 100vw;
+            scroll-snap-align: start;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000;
+        }
+
+        .video-info {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            right: 80px;
+            z-index: 10;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+        }
+
+        .video-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .video-description {
+            font-size: 14px;
+            margin-bottom: 8px;
+            line-height: 1.4;
+            max-height: 60px;
+            overflow: hidden;
+        }
+
+        .video-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .tag {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            backdrop-filter: blur(10px);
+        }
+
+        .controls {
+            position: absolute;
+            right: 20px;
+            bottom: 120px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            z-index: 10;
+        }
+
+        .control-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: none;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .control-btn:active {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            color: #fff;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #fff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .tag-filter {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 12px;
+            border-radius: 12px;
+            max-width: 300px;
+        }
+
+        .filter-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            width: 100%;
+            text-align: left;
+        }
+
+        .filter-content {
+            display: none;
+            margin-top: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .filter-content.active {
+            display: block;
+        }
+
+        .filter-tag {
+            display: flex;
+            align-items: center;
+            padding: 6px 0;
+            font-size: 14px;
+        }
+
+        .filter-tag input {
+            margin-right: 8px;
+        }
+
+        .apply-filter {
+            background: #fe2c55;
+            border: none;
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 12px;
+            font-weight: 600;
+        }
+
+        .error {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 300px;
+            text-align: center;
+            z-index: 1000;
+        }
+
+        .play-pause {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            backdrop-filter: blur(10px);
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .play-pause.show {
+            display: flex;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="loading">
+            <div class="spinner"></div>
+            Loading clips...
+        </div>
+    </div>
+
+    <div class="tag-filter">
+        <button class="filter-toggle" onclick="toggleFilter()">🏷️ Filter by Tags</button>
+        <div class="filter-content" id="filterContent">
+            <div id="tagList"></div>
+            <button class="apply-filter" onclick="applyFilter()">Apply Filter</button>
+        </div>
+    </div>
+
+    <script>
+        let clips = [];
+        let currentIndex = 0;
+        let selectedTags = [];
+        let allTags = [];
+        let isLoading = false;
+
+        // Initialize the app
+        async function init() {
+            await loadTags();
+            await loadClips();
+        }
+
+        // Load available tags from Stash
+        async function loadTags() {
+            try {
+                const response = await fetch('/api/tags');
+                const data = await response.json();
+                allTags = data.tags;
+                renderTagFilter();
+            } catch (error) {
+                console.error('Error loading tags:', error);
+            }
+        }
+
+        // Render tag filter UI
+        function renderTagFilter() {
+            const tagList = document.getElementById('tagList');
+            tagList.innerHTML = allTags.slice(0, 50).map(tag => `
+                <label class="filter-tag">
+                    <input type="checkbox" value="${tag.name}" onchange="toggleTag('${tag.name}')">
+                    ${tag.name} (${tag.count})
+                </label>
+            `).join('');
+        }
+
+        function toggleFilter() {
+            document.getElementById('filterContent').classList.toggle('active');
+        }
+
+        function toggleTag(tagName) {
+            const index = selectedTags.indexOf(tagName);
+            if (index > -1) {
+                selectedTags.splice(index, 1);
+            } else {
+                selectedTags.push(tagName);
+            }
+        }
+
+        async function applyFilter() {
+            document.getElementById('filterContent').classList.remove('active');
+            clips = [];
+            currentIndex = 0;
+            document.getElementById('app').innerHTML = '<div class="loading"><div class="spinner"></div>Loading clips...</div>';
+            await loadClips();
+        }
+
+        // Load clips from the API
+        async function loadClips() {
+            if (isLoading) return;
+            isLoading = true;
+
+            try {
+                const tagsParam = selectedTags.length > 0 ? `?tags=${selectedTags.join(',')}` : '';
+                const response = await fetch(`/api/clips${tagsParam}&limit=20`);
+                const data = await response.json();
+                
+                if (data.clips && data.clips.length > 0) {
+                    clips = data.clips;
+                    renderClips();
+                } else {
+                    showError('No clips found with selected tags');
+                }
+            } catch (error) {
+                showError('Failed to load clips: ' + error.message);
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        // Render video clips
+        function renderClips() {
+            const app = document.getElementById('app');
+            app.innerHTML = clips.map((clip, index) => `
+                <div class="video-container" data-index="${index}">
+                    <video 
+                        id="video-${index}"
+                        src="${clip.videoUrl}" 
+                        loop
+                        playsinline
+                        preload="metadata"
+                    ></video>
+                    
+                    <div class="play-pause" id="playPause-${index}">▶️</div>
+                    
+                    <div class="video-info">
+                        <div class="video-title">${clip.title}</div>
+                        ${clip.description ? `<div class="video-description">${clip.description}</div>` : ''}
+                        ${clip.performers.length > 0 ? `<div style="font-size: 13px; opacity: 0.9;">👤 ${clip.performers.join(', ')}</div>` : ''}
+                        <div class="video-tags">
+                            ${clip.tags.slice(0, 5).map(tag => `<span class="tag">#${tag}</span>`).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="controls">
+                        <button class="control-btn" onclick="toggleMute(${index})">🔊</button>
+                    </div>
+                </div>
+            `).join('');
+
+            setupVideoHandlers();
+            playVideoAtIndex(0);
+        }
+
+        // Setup video event handlers
+        function setupVideoHandlers() {
+            const app = document.getElementById('app');
+            
+            // Intersection Observer to play/pause videos
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    const index = parseInt(entry.target.dataset.index);
+                    const video = document.getElementById(`video-${index}`);
+                    
+                    if (entry.isIntersecting) {
+                        currentIndex = index;
+                        video.play().catch(e => console.log('Play failed:', e));
+                    } else {
+                        video.pause();
+                    }
+                });
+            }, { threshold: 0.7 });
+
+            document.querySelectorAll('.video-container').forEach(container => {
+                observer.observe(container);
+                
+                const index = parseInt(container.dataset.index);
+                const video = document.getElementById(`video-${index}`);
+                const playPauseIcon = document.getElementById(`playPause-${index}`);
+                
+                // Click to play/pause
+                video.addEventListener('click', () => {
+                    if (video.paused) {
+                        video.play();
+                        playPauseIcon.textContent = '▶️';
+                    } else {
+                        video.pause();
+                        playPauseIcon.textContent = '⏸️';
+                    }
+                    playPauseIcon.classList.add('show');
+                    setTimeout(() => playPauseIcon.classList.remove('show'), 500);
+                });
+            });
+        }
+
+        function playVideoAtIndex(index) {
+            const video = document.getElementById(`video-${index}`);
+            if (video) {
+                video.play().catch(e => console.log('Play failed:', e));
+            }
+        }
+
+        function toggleMute(index) {
+            const video = document.getElementById(`video-${index}`);
+            video.muted = !video.muted;
+            event.target.textContent = video.muted ? '🔇' : '🔊';
+        }
+
+        function showError(message) {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="error">
+                    <h3>Error</h3>
+                    <p>${message}</p>
+                    <button onclick="location.reload()" style="margin-top: 12px; padding: 8px 16px; background: #fff; color: #000; border: none; border-radius: 6px; cursor: pointer;">Retry</button>
+                </div>
+            `;
+        }
+
+        // Initialize on page load
+        init();
+    </script>
+</body>
+</html>

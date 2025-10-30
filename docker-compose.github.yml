@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  stashtok:
+    build: .
+    container_name: stashtok
+    ports:
+      - "3000:3000"
+    environment:
+      # IMPORTANT: Update this to point to your Stash instance
+      # Options:
+      # - http://stash:9999 (if using the stash service below)
+      # - http://192.168.1.100:9999 (if Stash is on another machine)
+      # - http://host.docker.internal:9999 (if Stash is on host machine)
+      - STASH_URL=http://stash:9999
+      
+      # Optional: Add API key if your Stash requires authentication
+      - STASH_API_KEY=
+      
+      - PORT=3000
+    
+    # Uncomment the line below if connecting to existing Stash on same Docker host
+    # depends_on:
+    #   - stash
+    
+    networks:
+      - stash-network
+    
+    restart: unless-stopped
+
+  # ===========================================================================
+  # OPTIONAL: Stash Service
+  # ===========================================================================
+  # Uncomment this section if you want to run Stash alongside StashTok
+  # If you already have Stash running, you can delete or comment this out
+  # ===========================================================================
+  
+  # stash:
+  #   image: stashapp/stash:latest
+  #   container_name: stash
+  #   ports:
+  #     - "9999:9999"
+  #   environment:
+  #     - STASH_STASH=/data/
+  #     - STASH_GENERATED=/generated/
+  #     - STASH_METADATA=/metadata/
+  #     - STASH_CACHE=/cache/
+  #   volumes:
+  #     # IMPORTANT: Create these directories first:
+  #     # mkdir -p stash/{data,metadata,cache,generated,config}
+  #     - ./stash/data:/data
+  #     - ./stash/metadata:/metadata
+  #     - ./stash/cache:/cache
+  #     - ./stash/generated:/generated
+  #     - ./stash/config:/root/.stash
+  #     
+  #     # IMPORTANT: Add your media directories here
+  #     # Example: - /mnt/media/videos:/media
+  #     # - /path/to/your/media:/media
+  #   networks:
+  #     - stash-network
+  #   restart: unless-stopped
+
+networks:
+  stash-network:
+    driver: bridge

@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  stashtok:
+    build: .
+    container_name: stashtok
+    ports:
+      - "3000:3000"
+    environment:
+      # URL of your Stash instance
+      - STASH_URL=http://stash:9999
+      # Optional: API key if Stash requires authentication
+      - STASH_API_KEY=
+      - PORT=3000
+    depends_on:
+      - stash
+    networks:
+      - stash-network
+    restart: unless-stopped
+
+  # Example Stash service - adjust based on your existing Stash setup
+  # If you already have Stash running, you can remove this service
+  # and just connect to your existing container
+  stash:
+    image: stashapp/stash:latest
+    container_name: stash
+    ports:
+      - "9999:9999"
+    environment:
+      - STASH_STASH=/data/
+      - STASH_GENERATED=/generated/
+      - STASH_METADATA=/metadata/
+      - STASH_CACHE=/cache/
+    volumes:
+      # Adjust these paths to match your setup
+      - ./stash/data:/data
+      - ./stash/metadata:/metadata
+      - ./stash/cache:/cache
+      - ./stash/generated:/generated
+      - ./stash/config:/root/.stash
+      # Mount your media directories
+      # - /path/to/your/media:/media
+    networks:
+      - stash-network
+    restart: unless-stopped
+
+networks:
+  stash-network:
+    driver: bridge
